@@ -3,9 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Harun Sistem v2 - Trading Terminal</title>
+  <title>furkanharun - Pro Trading Terminal</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lightweight-charts@4.2.1/dist/lightweight-charts.standalone.production.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
   <style>
     body { background-color: #0b0e14; color: #e2e8f0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; overflow: hidden; user-select: none; }
     .tool-active { background-color: #2563eb !important; color: #ffffff !important; border-color: #3b82f6 !important; }
@@ -13,6 +14,27 @@
     ::-webkit-scrollbar { width: 5px; height: 5px; }
     ::-webkit-scrollbar-track { background: #0f172a; }
     ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+    /* TradingView logosunu tamamen gizle */
+    a[href*="tradingview.com"], #tv-attr-logo, [class*="tv-lightweight-charts"] a {
+      display: none !important;
+      opacity: 0 !important;
+      pointer-events: none !important;
+      visibility: hidden !important;
+    }
+    /* Gösterişli furkanharun imzası */
+    .brand-signature {
+      font-family: 'Orbitron', sans-serif;
+      background: linear-gradient(90deg, #38bdf8 0%, #818cf8 35%, #f472b6 70%, #fbbf24 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: 0 0 18px rgba(56, 189, 248, 0.35);
+      letter-spacing: 0.14em;
+    }
+    .brand-box {
+      background: linear-gradient(135deg, rgba(15, 23, 42, 0.94) 0%, rgba(30, 41, 59, 0.88) 100%);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.65), inset 0 0 12px rgba(56, 189, 248, 0.12);
+    }
   </style>
 </head>
 <body class="h-screen w-screen flex flex-col text-xs">
@@ -25,12 +47,20 @@
         <span id="active-market-badge" class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-blue-600/30 text-blue-400 border border-blue-500/30">SPOT</span>
       </div>
 
-      <!-- ZAMAN DİLİMLERİ -->
+      <!-- ZAMAN DİLİMLERİ + MANUEL ARALIK EKLEME (8h, 3h, 13m vb.) -->
       <div class="flex items-center gap-1 bg-[#1e222d] px-1.5 py-0.5 rounded border border-slate-800" id="starred-tf-bar"></div>
       <div class="relative">
-        <button onclick="toggleTfDropdown()" class="px-1.5 py-0.5 rounded bg-[#1e222d] hover:bg-slate-700 text-slate-300 border border-slate-800">▾</button>
-        <div id="tf-dropdown-menu" class="hidden absolute left-0 top-7 w-44 bg-[#1e222d] border border-slate-700 rounded-xl shadow-2xl p-1.5 z-50">
-          <div id="tf-dropdown-list" class="space-y-1"></div>
+        <button onclick="toggleTfDropdown()" class="px-2 py-0.5 rounded bg-[#1e222d] hover:bg-slate-700 text-slate-300 border border-slate-800 font-bold" title="Zaman Dilimleri & Özel Aralık Ekle">▾</button>
+        <div id="tf-dropdown-menu" class="hidden absolute left-0 top-7 w-64 bg-[#1e222d] border border-slate-700 rounded-xl shadow-2xl p-2 z-50 space-y-2">
+          <div class="text-[10px] font-bold text-slate-400 uppercase px-1">Standart & Özel Zaman Dilimleri</div>
+          <div id="tf-dropdown-list" class="space-y-1 max-h-56 overflow-y-auto"></div>
+          <div class="border-t border-slate-700 pt-2">
+            <div class="text-[10px] text-sky-400 font-semibold mb-1 px-1">+ Özel Aralık Ekle (Örn: 8h, 3h, 13m, 45m)</div>
+            <div class="flex gap-1">
+              <input id="custom-tf-input" onkeydown="if(event.key==='Enter') addCustomTimeframe()" type="text" placeholder="8h, 3h, 13m..." class="flex-1 bg-[#0b0e14] border border-slate-700 rounded px-2 py-1 text-white text-[11px] focus:outline-none focus:border-blue-500" />
+              <button onclick="addCustomTimeframe()" class="px-2.5 py-1 bg-blue-600 hover:bg-blue-500 text-white rounded font-bold text-[11px]">Ekle</button>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -59,31 +89,52 @@
   </header>
 
   <!-- ÇİZİM ARAÇ ÇUBUĞU -->
-  <div class="h-8 bg-[#0f131c] border-b border-slate-800/80 px-3 flex items-center justify-between gap-2 shrink-0">
+  <div class="h-9 bg-[#0f131c] border-b border-slate-800/80 px-3 flex items-center justify-between gap-2 shrink-0">
     <div class="flex items-center gap-1.5 overflow-x-auto">
       <button id="btn-magnet" onclick="toggleMagnet()" class="magnet-active px-2 py-0.5 rounded border border-slate-700 text-[10px] font-bold shrink-0 flex items-center gap-1">🧲 Mıknatıs: Açık</button>
       <div id="starred-tools-bar" class="flex items-center gap-1"></div>
       <span id="draw-step-hint" class="hidden text-[10px] text-amber-400 bg-amber-500/10 border border-amber-500/30 px-2 py-0.5 rounded animate-pulse">2. nokta için hedef bara tıklayın...</span>
     </div>
 
-    <!-- SEÇİLİ ÇİZİM KONTROL BARI -->
-    <div id="selected-drawing-toolbar" class="hidden flex items-center gap-1.5 bg-slate-900 border border-blue-500/40 px-2 py-0.5 rounded">
-      <span id="sel-draw-title" class="text-[10px] font-bold text-blue-400">Çizim</span>
-      <button onclick="openEditSelectedDrawingModal()" class="text-[10px] bg-blue-600 hover:bg-blue-500 text-white px-2 py-0.5 rounded font-semibold">⚙️ Özelleştir</button>
-      <button id="btn-pin-drawing" onclick="togglePinSelectedDrawing()" class="text-[10px] bg-slate-800 hover:bg-slate-700 text-amber-300 px-2 py-0.5 rounded">📌 Sabit Pinle</button>
-      <button id="btn-del-drawing" onclick="deleteSelectedDrawing()" class="text-[10px] bg-rose-600/80 hover:bg-rose-600 text-white px-2 py-0.5 rounded" title="Delete tuşu ile de silebilirsiniz">🗑️ Sil (Del)</button>
+    <!-- SEÇİLİ ÇİZİM KONTROL BARI (HERHANGİ BİR ÇİZGİ VEYA ÖLÇÜM ARACINA DOKUNULDUĞUNDA AÇILIR) -->
+    <div id="selected-drawing-toolbar" class="hidden flex items-center gap-2 bg-[#1e222d] border border-blue-500/60 px-2.5 py-1 rounded-lg shadow-lg shrink-0">
+      <span id="sel-draw-title" class="text-[10px] font-bold text-sky-400">Çizim</span>
+      <div class="h-3.5 w-[1px] bg-slate-700"></div>
+      <!-- Hızlı Renk Seçici -->
+      <div class="flex items-center gap-1" title="Çizgi Rengi">
+        <input id="quick-draw-color" type="color" onchange="updateSelectedDrawingStyle({ color: this.value })" class="w-5 h-5 bg-transparent border border-slate-600 rounded cursor-pointer" />
+      </div>
+      <!-- Hızlı Kalınlık Seçici -->
+      <div class="flex items-center gap-1" title="Çizgi Kalınlığı">
+        <span class="text-[10px] text-slate-400">Kalınlık:</span>
+        <select id="quick-draw-width" onchange="updateSelectedDrawingStyle({ lineWidth: parseFloat(this.value) })" class="bg-[#0b0e14] border border-slate-700 rounded px-1 py-0.5 text-[10px] text-white">
+          <option value="1">1px</option>
+          <option value="1.8">2px</option>
+          <option value="3">3px</option>
+          <option value="4.5">4px</option>
+          <option value="6">6px</option>
+        </select>
+      </div>
+      <!-- Çizgi Stili -->
+      <select id="quick-draw-style" onchange="updateSelectedDrawingStyle({ lineStyle: this.value })" class="bg-[#0b0e14] border border-slate-700 rounded px-1 py-0.5 text-[10px] text-white" title="Çizgi Stili">
+        <option value="solid">Düz</option>
+        <option value="dashed">Kesikli</option>
+        <option value="dotted">Noktalı</option>
+      </select>
+      <button onclick="openEditSelectedDrawingModal()" class="text-[10px] bg-blue-600 hover:bg-blue-500 text-white px-2 py-0.5 rounded font-semibold">⚙️ Detay</button>
+      <button id="btn-pin-drawing" onclick="togglePinSelectedDrawing()" class="text-[10px] bg-slate-800 hover:bg-slate-700 text-amber-300 px-2 py-0.5 rounded">📌 Pinle</button>
+      <button id="btn-del-drawing" onclick="deleteSelectedDrawing()" class="text-[10px] bg-rose-600 hover:bg-rose-500 text-white px-2 py-0.5 rounded font-bold" title="Seçili öğeyi sil (Delete)">🗑️ Sil (Del)</button>
     </div>
 
     <div class="flex items-center gap-1.5 shrink-0">
       <div class="flex items-center gap-1">
-        <button onclick="setDrawColor('#38bdf8')" class="w-3.5 h-3.5 rounded-full bg-[#38bdf8] border border-white/40"></button>
-        <button onclick="setDrawColor('#f97316')" class="w-3.5 h-3.5 rounded-full bg-[#f97316] border border-white/40"></button>
-        <button onclick="setDrawColor('#10b981')" class="w-3.5 h-3.5 rounded-full bg-[#10b981] border border-white/40"></button>
-        <button onclick="setDrawColor('#ef4444')" class="w-3.5 h-3.5 rounded-full bg-[#ef4444] border border-white/40"></button>
-        <button onclick="setDrawColor('#f321f3')" class="w-3.5 h-3.5 rounded-full bg-[#f321f3] border border-white/40"></button>
+        <button onclick="setDrawColor('#38bdf8')" class="w-3.5 h-3.5 rounded-full bg-[#38bdf8] border border-white/40" title="Açık Mavi"></button>
+        <button onclick="setDrawColor('#f97316')" class="w-3.5 h-3.5 rounded-full bg-[#f97316] border border-white/40" title="Turuncu"></button>
+        <button onclick="setDrawColor('#10b981')" class="w-3.5 h-3.5 rounded-full bg-[#10b981] border border-white/40" title="Yeşil"></button>
+        <button onclick="setDrawColor('#ef4444')" class="w-3.5 h-3.5 rounded-full bg-[#ef4444] border border-white/40" title="Kırmızı"></button>
+        <button onclick="setDrawColor('#f321f3')" class="w-3.5 h-3.5 rounded-full bg-[#f321f3] border border-white/40" title="Pembe"></button>
       </div>
-      <button onclick="undoDrawing()" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-[10px]">Geri al</button>
-      <button onclick="clearDrawings()" class="px-2 py-0.5 rounded bg-rose-950/60 hover:bg-rose-900 text-rose-300 border border-rose-800/50 text-[10px]">Temizle</button>
+      <button onclick="clearDrawings()" class="px-2 py-0.5 rounded bg-rose-950/60 hover:bg-rose-900 text-rose-300 border border-rose-800/50 text-[10px]" title="Sabit pinli olmayan tüm çizimleri temizle">Tümünü Temizle</button>
     </div>
   </div>
 
@@ -94,7 +145,7 @@
       <div id="tv-chart-container" class="w-full h-full"></div>
       <canvas id="overlay-canvas" class="absolute inset-0 z-10 pointer-events-none"></canvas>
 
-      <!-- SOL ÜST BİLGİ KUTUSU (İMLEÇ GEZDİKÇE GÜNCELLENİR) -->
+      <!-- SOL ÜST BİLGİ KUTUSU -->
       <div class="absolute top-2.5 left-3 z-20 pointer-events-none space-y-1">
         <div class="flex flex-wrap items-center gap-2 bg-[#131722]/90 backdrop-blur px-2.5 py-1 rounded border border-slate-800/80 text-[11px]">
           <span id="status-title-text" class="font-bold text-white">LSKUSDT · 15m · SPOT</span>
@@ -110,6 +161,13 @@
           <button onclick="toggleMasterInd()" id="btn-toggle-ind" class="text-slate-400 hover:text-white px-1" title="Göster/Gizle">👁️</button>
           <button onclick="toggleModal('ind-settings-modal')" class="text-slate-400 hover:text-white px-1" title="Ayarlar">⚙️</button>
         </div>
+      </div>
+
+      <!-- SOL ALT GÖSTERİŞLİ FURKANHARUN İMZASI (TradingView logosu yerine) -->
+      <div class="brand-box absolute bottom-8 left-3 z-20 pointer-events-none px-3.5 py-1.5 rounded-xl flex items-center gap-2 backdrop-blur-md">
+        <span class="w-2 h-2 rounded-full bg-sky-400 animate-ping"></span>
+        <span class="brand-signature font-black text-sm tracking-widest lowercase">furkanharun</span>
+        <span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-400/30">PRO</span>
       </div>
 
       <!-- SAĞ ALT SON BAR MUM KAPANIŞ GERİ SAYIM ETİKETİ -->
@@ -224,17 +282,37 @@
     </div>
   </div>
 
-  <!-- MODAL 2: ÇİZİM & FİBONACCİ ÖZELLEŞTİRME -->
+  <!-- MODAL 2: ÇİZİM, ÖLÇÜM & FİBONACCİ DETAY ÖZELLEŞTİRME -->
   <div id="edit-drawing-modal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
     <div class="bg-[#1e222d] border border-slate-700 rounded-2xl w-full max-w-md shadow-2xl">
       <div class="px-4 py-3 border-b border-slate-700 flex items-center justify-between">
-        <h3 class="font-bold text-sm text-white">✏️ Çizim & Fibonacci Özelleştirme</h3>
+        <h3 class="font-bold text-sm text-white">✏️ Çizim & Ölçüm Aracı Özelleştirme</h3>
         <button onclick="toggleModal('edit-drawing-modal')" class="text-slate-400 hover:text-white">✕</button>
       </div>
       <div class="p-4 space-y-3 max-h-[75vh] overflow-y-auto">
-        <div>
-          <label class="text-[11px] text-slate-400">Ana Çizim Rengi</label>
-          <input id="edit-draw-color" type="color" class="w-full h-8 bg-[#0b0e14] border border-slate-700 rounded mt-1 cursor-pointer" />
+        <div class="grid grid-cols-3 gap-2">
+          <div>
+            <label class="text-[10px] text-slate-400">Ana Renk</label>
+            <input id="edit-draw-color" type="color" class="w-full h-8 bg-[#0b0e14] border border-slate-700 rounded mt-1 cursor-pointer" />
+          </div>
+          <div>
+            <label class="text-[10px] text-slate-400">Çizgi Kalınlığı</label>
+            <select id="edit-draw-width" class="w-full h-8 bg-[#0b0e14] border border-slate-700 rounded px-2 text-white mt-1">
+              <option value="1">1 px (İnce)</option>
+              <option value="1.8">2 px (Normal)</option>
+              <option value="3">3 px (Kalın)</option>
+              <option value="4.5">4 px (Çok Kalın)</option>
+              <option value="6">6 px (Ekstra Kalın)</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-[10px] text-slate-400">Çizgi Stili</label>
+            <select id="edit-draw-style" class="w-full h-8 bg-[#0b0e14] border border-slate-700 rounded px-2 text-white mt-1">
+              <option value="solid">Düz Çizgi</option>
+              <option value="dashed">Kesikli Çizgi</option>
+              <option value="dotted">Noktalı Çizgi</option>
+            </select>
+          </div>
         </div>
 
         <!-- FİBONACCİ SEVİYE EDİTÖRÜ -->
@@ -259,17 +337,18 @@
           </div>
         </div>
       </div>
-      <div class="px-4 py-3 border-t border-slate-700 flex justify-end gap-2">
+      <div class="px-4 py-3 border-t border-slate-700 flex justify-between gap-2">
+        <button onclick="toggleModal('edit-drawing-modal'); deleteSelectedDrawing();" class="px-3 py-1.5 rounded-lg bg-rose-600/80 hover:bg-rose-600 text-white font-bold">🗑️ Bu Öğeyi Sil</button>
         <button onclick="saveEditedDrawing()" class="px-4 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-bold">Kaydet</button>
       </div>
     </div>
   </div>
 
-  <!-- MODAL 3: TÜM ÇİZİM ARAÇLARI -->
+  <!-- MODAL 3: TÜM ÇİZİM & ÖLÇÜM ARAÇLARI -->
   <div id="tools-drawer-modal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-    <div class="bg-[#1e222d] border border-slate-700 rounded-2xl w-full max-w-md shadow-2xl">
+    <div class="bg-[#1e222d] border border-slate-700 rounded-2xl w-full max-w-lg shadow-2xl">
       <div class="px-4 py-3 border-b border-slate-700 flex items-center justify-between">
-        <h3 class="font-bold text-sm text-white">✏️ Çizim Araçları (Yıldızla Üst Bara Sabitle)</h3>
+        <h3 class="font-bold text-sm text-white">✏️ Çizim & Ölçüm Araçları (Yıldızla Üst Bara Sabitle)</h3>
         <button onclick="toggleModal('tools-drawer-modal')" class="text-slate-400 hover:text-white">✕</button>
       </div>
       <div id="all-tools-grid" class="p-4 grid grid-cols-2 gap-2"></div>
@@ -353,6 +432,18 @@
       return v.toFixed(0);
     }
 
+    function formatDurationTurkish(sec) {
+      const absSec = Math.abs(Math.round(sec));
+      const days = Math.floor(absSec / 86400);
+      const hrs = Math.floor((absSec % 86400) / 3600);
+      const mins = Math.floor((absSec % 3600) / 60);
+      let parts = [];
+      if (days > 0) parts.push(`${days}g`);
+      if (hrs > 0) parts.push(`${hrs}s`);
+      if (mins > 0 && days === 0) parts.push(`${mins}d`);
+      return parts.length ? parts.join(' ') : '0d';
+    }
+
     function playAlarmBeep() {
       try {
         const ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -409,22 +500,78 @@
     function saveHarunStyles() { localStorage.setItem('hs_harun_styles_v2', JSON.stringify(harunStyles)); }
     renderHarunStyleRows();
 
-    // ==================== 2. ZAMAN DİLİMLERİ & SON BAR KAPANIŞ GERİ SAYIMI ====================
-    function getAllTimeframes() {
-      return [
-        { id: '1m', short: '1m', label: '1 Dakika', mins: 1 },
-        { id: '5m', short: '5m', label: '5 Dakika', mins: 5 },
-        { id: '15m', short: '15m', label: '15 Dakika', mins: 15 },
-        { id: '1h', short: '1H', label: '1 Saat', mins: 60 },
-        { id: '2h', short: '2H', label: '2 Saat', mins: 120 },
-        { id: '4h', short: '4H', label: '4 Saat', mins: 240 },
-        { id: '1d', short: '1D', label: '1 Gün', mins: 1440 },
-        { id: '1w', short: '1W', label: '1 Hafta', mins: 10080 }
-      ];
+    // ==================== 2. ZAMAN DİLİMLERİ + MANUEL ARALIK (8h, 3h, 13m vs.) ====================
+    const BASE_TIMEFRAMES = [
+      { id: '1m', short: '1m', label: '1 Dakika', mins: 1 },
+      { id: '5m', short: '5m', label: '5 Dakika', mins: 5 },
+      { id: '13m', short: '13m', label: '13 Dakika', mins: 13, custom: true },
+      { id: '15m', short: '15m', label: '15 Dakika', mins: 15 },
+      { id: '1h', short: '1H', label: '1 Saat', mins: 60 },
+      { id: '3h', short: '3H', label: '3 Saat', mins: 180, custom: true },
+      { id: '4h', short: '4H', label: '4 Saat', mins: 240 },
+      { id: '8h', short: '8H', label: '8 Saat', mins: 480, custom: true },
+      { id: '1d', short: '1D', label: '1 Gün', mins: 1440 },
+      { id: '1w', short: '1W', label: '1 Hafta', mins: 10080 }
+    ];
+
+    let customTimeframes = JSON.parse(localStorage.getItem('hs_custom_tfs') || '[]');
+    let starredTFs = JSON.parse(localStorage.getItem('hs_starred_tfs') || '["1m","5m","15m","1h","3h","4h","8h","1d"]');
+    let activeInterval = '15m';
+
+    function parseCustomTfString(raw) {
+      const clean = raw.trim().toLowerCase();
+      const match = clean.match(/^(\d+)\s*([mhdw])$/);
+      if (!match) return null;
+      const num = parseInt(match[1], 10);
+      const unit = match[2];
+      if (num <= 0) return null;
+      const multMap = { m: 1, h: 60, d: 1440, w: 10080 };
+      const unitLabelMap = { m: 'Dakika', h: 'Saat', d: 'Gün', w: 'Hafta' };
+      const mins = num * multMap[unit];
+      const id = `${num}${unit}`;
+      const short = unit === 'm' ? `${num}m` : `${num}${unit.toUpperCase()}`;
+      return { id, short, label: `${num} ${unitLabelMap[unit]}`, mins, custom: true };
     }
 
-    let starredTFs = JSON.parse(localStorage.getItem('hs_starred_tfs') || '["1m","5m","15m","1h","4h","1d"]');
-    let activeInterval = '15m';
+    function getAllTimeframes() {
+      const map = new Map();
+      BASE_TIMEFRAMES.forEach(tf => map.set(tf.id, tf));
+      customTimeframes.forEach(tf => map.set(tf.id, tf));
+      return Array.from(map.values()).sort((a, b) => a.mins - b.mins);
+    }
+
+    function addCustomTimeframe() {
+      const input = document.getElementById('custom-tf-input');
+      const parsed = parseCustomTfString(input.value);
+      if (!parsed) {
+        alert('Geçersiz format! Örnekler: 8h, 3h, 13m, 45m, 2d');
+        return;
+      }
+      if (!getAllTimeframes().some(x => x.id === parsed.id)) {
+        customTimeframes.push(parsed);
+        localStorage.setItem('hs_custom_tfs', JSON.stringify(customTimeframes));
+      }
+      if (!starredTFs.includes(parsed.id)) {
+        starredTFs.push(parsed.id);
+        localStorage.setItem('hs_starred_tfs', JSON.stringify(starredTFs));
+      }
+      input.value = '';
+      renderStarredTFBar();
+      renderTfDropdown();
+      toggleTfDropdown();
+      changeInterval(parsed.id);
+    }
+
+    function deleteCustomTimeframe(e, tfId) {
+      e.stopPropagation();
+      customTimeframes = customTimeframes.filter(x => x.id !== tfId);
+      starredTFs = starredTFs.filter(x => x !== tfId);
+      if (!starredTFs.length) starredTFs = ['15m'];
+      localStorage.setItem('hs_custom_tfs', JSON.stringify(customTimeframes));
+      localStorage.setItem('hs_starred_tfs', JSON.stringify(starredTFs));
+      renderStarredTFBar();
+      renderTfDropdown();
+    }
 
     function renderStarredTFBar() {
       const all = getAllTimeframes();
@@ -439,8 +586,11 @@
       const all = getAllTimeframes();
       document.getElementById('tf-dropdown-list').innerHTML = all.map(it => `
         <div class="flex items-center justify-between px-2 py-1.5 rounded-lg ${activeInterval === it.id ? 'bg-blue-600 text-white' : 'hover:bg-slate-800 text-slate-200'}">
-          <button onclick="changeInterval('${it.id}'); toggleTfDropdown();" class="flex-1 text-left">${it.label} <span class="text-[10px] opacity-70">(${it.short})</span></button>
-          <button onclick="toggleStarTF('${it.id}')" class="px-1.5 ${starredTFs.includes(it.id) ? 'text-amber-400' : 'text-slate-500'}">★</button>
+          <button onclick="changeInterval('${it.id}'); toggleTfDropdown();" class="flex-1 text-left">${it.label} <span class="text-[10px] opacity-75">(${it.short})</span></button>
+          <div class="flex items-center gap-1">
+            ${it.custom ? `<button onclick="deleteCustomTimeframe(event, '${it.id}')" class="text-[10px] text-rose-300 hover:text-rose-200 px-1" title="Özel aralığı sil">✕</button>` : ''}
+            <button onclick="toggleStarTF('${it.id}')" class="px-1 ${starredTFs.includes(it.id) ? 'text-amber-400' : 'text-slate-500'}">★</button>
+          </div>
         </div>
       `).join('');
     }
@@ -492,7 +642,7 @@
       return out;
     }
 
-    // ==================== 3. ÇİZİM ARAÇLARI + TREND TEMELLİ FİB + DELETE TUŞU ====================
+    // ==================== 3. ÇİZİM & ÖLÇÜM ARAÇLARI (TARİH & FİYAT ARALIĞI DAHİL) ====================
     const DEFAULT_FIB_RETRACE_LEVELS = [
       { lvl: 0, col: '#787b86', enabled: true },
       { lvl: 0.236, col: '#f44336', enabled: true },
@@ -519,15 +669,18 @@
       { id: 'trend', name: 'Trend Çizgisi', icon: '╱' },
       { id: 'hray', name: 'Yatay Işın', icon: '↦' },
       { id: 'channel', name: 'Paralel Kanal', icon: '⫽' },
+      { id: 'pricerange', name: 'Fiyat Aralığı', icon: '↕️' },
+      { id: 'daterange', name: 'Tarih Aralığı', icon: '↔️' },
+      { id: 'datetimerange', name: 'Tarih & Fiyat Aralığı', icon: '📐' },
       { id: 'fib', name: 'Fib Geri Çekilmesi', icon: '☰' },
-      { id: 'trendfib', name: 'Trend Temelli Fib', icon: '📐' },
+      { id: 'trendfib', name: 'Trend Temelli Fib', icon: '📊' },
       { id: 'longpos', name: 'Long Pozisyon', icon: '📈' },
       { id: 'shortpos', name: 'Short Pozisyon', icon: '📉' },
       { id: 'box', name: 'Kutu', icon: '▭' },
       { id: 'brush', name: 'Fırça', icon: '🖌️' }
     ];
 
-    let starredTools = JSON.parse(localStorage.getItem('hs_starred_tools') || '["none","trend","hray","channel","fib","trendfib","longpos","shortpos","box","brush"]');
+    let starredTools = JSON.parse(localStorage.getItem('hs_starred_tools_v2') || '["none","trend","hray","channel","pricerange","daterange","datetimerange","fib","longpos","shortpos","box"]');
     let currentTool = 'none', currentColor = '#38bdf8';
     let magnetEnabled = true, magnetSnapPoint = null;
     let drawings = JSON.parse(localStorage.getItem('hs_saved_drawings') || '[]');
@@ -574,7 +727,7 @@
 
     function toggleStarTool(id) {
       if (starredTools.includes(id)) { if (id !== 'none') starredTools = starredTools.filter(x => x !== id); } else starredTools.push(id);
-      localStorage.setItem('hs_starred_tools', JSON.stringify(starredTools)); renderStarredToolbar(); renderAllToolsGrid();
+      localStorage.setItem('hs_starred_tools_v2', JSON.stringify(starredTools)); renderStarredToolbar(); renderAllToolsGrid();
     }
 
     function setDrawTool(id) {
@@ -597,9 +750,19 @@
     function setDrawColor(c) {
       currentColor = c;
       if (selectedDrawingId) {
-        const d = drawings.find(x => x.id === selectedDrawingId);
-        if (d && !d.pinned) { d.color = c; saveDrawingsToStorage(); redrawOverlayCanvas(); }
+        updateSelectedDrawingStyle({ color: c });
       }
+    }
+
+    function updateSelectedDrawingStyle(patch) {
+      if (!selectedDrawingId) return;
+      const d = drawings.find(x => x.id === selectedDrawingId);
+      if (!d) return;
+      if (d.pinned) { alert('🔒 Sabit pinli öğeyi düzenlemek için önce pini kaldırın.'); return; }
+      Object.assign(d, patch);
+      if (patch.color) document.getElementById('quick-draw-color').value = patch.color;
+      saveDrawingsToStorage();
+      redrawOverlayCanvas();
     }
 
     // ==================== GRAFİK & VERİ YAPILARI ====================
@@ -747,11 +910,11 @@
           continue;
         }
         const p1 = timePriceToXY(d.p1), p2 = timePriceToXY(d.p2);
-        if (Math.hypot(mx - p1.x, my - p1.y) < 11) return { drawing: d, handle: 'p1' };
-        if (Math.hypot(mx - p2.x, my - p2.y) < 11) return { drawing: d, handle: 'p2' };
+        if (Math.hypot(mx - p1.x, my - p1.y) < 12) return { drawing: d, handle: 'p1' };
+        if (Math.hypot(mx - p2.x, my - p2.y) < 12) return { drawing: d, handle: 'p2' };
         if (d.p3) {
           const p3 = timePriceToXY(d.p3);
-          if (Math.hypot(mx - p3.x, my - p3.y) < 11) return { drawing: d, handle: 'p3' };
+          if (Math.hypot(mx - p3.x, my - p3.y) < 12) return { drawing: d, handle: 'p3' };
         }
 
         if (d.type === 'trend') {
@@ -761,10 +924,10 @@
         } else if (d.type === 'channel') {
           if (distToSegment(mx, my, p1.x, p1.y, p2.x, p2.y) < 10 || distToSegment(mx, my, p1.x, p1.y + 35, p2.x, p2.y + 35) < 10)
             return { drawing: d, handle: 'move' };
-        } else if (d.type === 'fib' || d.type === 'trendfib' || d.type === 'box') {
+        } else if (['fib', 'trendfib', 'box', 'pricerange', 'daterange', 'datetimerange'].includes(d.type)) {
           const pts = d.p3 ? [p1, p2, timePriceToXY(d.p3)] : [p1, p2];
-          const xMin = Math.min(...pts.map(p => p.x)) - 6, xMax = Math.max(...pts.map(p => p.x), xMin + 120) + 6;
-          const yMin = Math.min(...pts.map(p => p.y)) - 10, yMax = Math.max(...pts.map(p => p.y)) + 10;
+          const xMin = Math.min(...pts.map(p => p.x)) - 8, xMax = Math.max(...pts.map(p => p.x), xMin + 60) + 8;
+          const yMin = Math.min(...pts.map(p => p.y)) - 12, yMax = Math.max(...pts.map(p => p.y), yMin + 40) + 12;
           if (mx >= xMin && mx <= xMax && my >= yMin && my <= yMax) return { drawing: d, handle: 'move' };
         } else if (d.type === 'longpos' || d.type === 'shortpos') {
           const yEntry = candleSeries.priceToCoordinate(d.entryPrice), yTp = candleSeries.priceToCoordinate(d.tpPrice), ySl = candleSeries.priceToCoordinate(d.slPrice);
@@ -804,12 +967,12 @@
       const snapped = getSnappedTimePrice(x, y);
 
       if (currentTool === 'brush') {
-        drawStep = 1; activeDraft = { id: 'drw_' + Date.now(), symbol: activeSymbol, type: 'brush', color: currentColor, pinned: false, points: [snapped] };
+        drawStep = 1; activeDraft = { id: 'drw_' + Date.now(), symbol: activeSymbol, type: 'brush', color: currentColor, lineWidth: 2, lineStyle: 'solid', pinned: false, points: [snapped] };
         redrawOverlayCanvas(); return;
       }
 
       if (currentTool === 'hray') {
-        activeDraft = { id: 'drw_' + Date.now(), symbol: activeSymbol, type: 'hray', color: currentColor, pinned: false, p1: snapped, p2: snapped };
+        activeDraft = { id: 'drw_' + Date.now(), symbol: activeSymbol, type: 'hray', color: currentColor, lineWidth: 1.8, lineStyle: 'solid', pinned: false, p1: snapped, p2: snapped };
         finalizeActiveDraft(); return;
       }
 
@@ -822,13 +985,16 @@
         const id = 'drw_' + Date.now();
         if (currentTool === 'longpos' || currentTool === 'shortpos') {
           const isLong = currentTool === 'longpos', entry = snapped.price, step = entry * 0.015;
-          activeDraft = { id, symbol: activeSymbol, type: currentTool, color: currentColor, pinned: false, p1: snapped, p2: snapped, entryPrice: entry, tpPrice: isLong ? entry + step * 2 : entry - step * 2, slPrice: isLong ? entry - step : entry + step, accountSize: 1000, riskPercent: 2 };
+          activeDraft = { id, symbol: activeSymbol, type: currentTool, color: currentColor, lineWidth: 1.8, lineStyle: 'solid', pinned: false, p1: snapped, p2: snapped, entryPrice: entry, tpPrice: isLong ? entry + step * 2 : entry - step * 2, slPrice: isLong ? entry - step : entry + step, accountSize: 1000, riskPercent: 2 };
         } else if (currentTool === 'fib') {
-          activeDraft = { id, symbol: activeSymbol, type: 'fib', color: currentColor, pinned: false, p1: snapped, p2: snapped, levels: JSON.parse(JSON.stringify(DEFAULT_FIB_RETRACE_LEVELS)) };
+          activeDraft = { id, symbol: activeSymbol, type: 'fib', color: currentColor, lineWidth: 1.8, lineStyle: 'solid', pinned: false, p1: snapped, p2: snapped, levels: JSON.parse(JSON.stringify(DEFAULT_FIB_RETRACE_LEVELS)) };
         } else if (currentTool === 'trendfib') {
-          activeDraft = { id, symbol: activeSymbol, type: 'trendfib', color: currentColor, pinned: false, p1: snapped, p2: snapped, p3: snapped, levels: JSON.parse(JSON.stringify(DEFAULT_TREND_FIB_LEVELS)) };
+          activeDraft = { id, symbol: activeSymbol, type: 'trendfib', color: currentColor, lineWidth: 1.8, lineStyle: 'solid', pinned: false, p1: snapped, p2: snapped, p3: snapped, levels: JSON.parse(JSON.stringify(DEFAULT_TREND_FIB_LEVELS)) };
+        } else if (['pricerange', 'daterange', 'datetimerange'].includes(currentTool)) {
+          const defaultCol = currentTool === 'pricerange' ? '#10b981' : currentTool === 'daterange' ? '#f59e0b' : '#38bdf8';
+          activeDraft = { id, symbol: activeSymbol, type: currentTool, color: defaultCol, lineWidth: 1.8, lineStyle: 'solid', pinned: false, p1: snapped, p2: snapped };
         } else {
-          activeDraft = { id, symbol: activeSymbol, type: currentTool, color: currentColor, pinned: false, p1: snapped, p2: snapped };
+          activeDraft = { id, symbol: activeSymbol, type: currentTool, color: currentColor, lineWidth: 1.8, lineStyle: 'solid', pinned: false, p1: snapped, p2: snapped };
         }
         redrawOverlayCanvas();
       } else if (drawStep === 1 && activeDraft) {
@@ -849,6 +1015,15 @@
       } else if (drawStep === 2 && activeDraft && activeDraft.type === 'trendfib') {
         activeDraft.p3 = snapped;
         finalizeActiveDraft();
+      }
+    });
+
+    overlayCanvas.addEventListener('dblclick', e => {
+      const rect = overlayCanvas.getBoundingClientRect();
+      const hit = hitTestDrawings(e.clientX - rect.left, e.clientY - rect.top);
+      if (hit) {
+        selectDrawing(hit.drawing.id);
+        openEditSelectedDrawingModal();
       }
     });
 
@@ -919,16 +1094,24 @@
       }
     });
 
-    // ==================== SEÇİLİ ÇİZİM & FİBONACCİ ÖZELLEŞTİRME ====================
+    // ==================== SEÇİLİ ÇİZİM & ÖLÇÜM ARACI ÖZELLEŞTİRME ====================
     function selectDrawing(id) {
       selectedDrawingId = id;
       const d = drawings.find(x => x.id === id);
       const bar = document.getElementById('selected-drawing-toolbar');
       if (!d) { bar.classList.add('hidden'); return; }
       bar.classList.remove('hidden');
-      const nameMap = { trend: 'Trend Çizgisi', hray: 'Yatay Işın', channel: 'Paralel Kanal', fib: 'Fib Geri Çekilmesi', trendfib: 'Trend Temelli Fib', longpos: 'Long Pozisyon', shortpos: 'Short Pozisyon', box: 'Kutu', brush: 'Fırça' };
+      const nameMap = {
+        trend: 'Trend Çizgisi', hray: 'Yatay Işın', channel: 'Paralel Kanal',
+        pricerange: 'Fiyat Aralığı', daterange: 'Tarih Aralığı', datetimerange: 'Tarih & Fiyat Aralığı',
+        fib: 'Fib Geri Çekilmesi', trendfib: 'Trend Temelli Fib',
+        longpos: 'Long Pozisyon', shortpos: 'Short Pozisyon', box: 'Kutu', brush: 'Fırça'
+      };
       document.getElementById('sel-draw-title').textContent = (d.pinned ? '🔒 ' : '') + (nameMap[d.type] || 'Çizim');
-      document.getElementById('btn-pin-drawing').textContent = d.pinned ? '🔓 Pini Kaldır' : '📌 Sabit Pinle';
+      document.getElementById('quick-draw-color').value = d.color || '#38bdf8';
+      document.getElementById('quick-draw-width').value = String(d.lineWidth || 1.8);
+      document.getElementById('quick-draw-style').value = d.lineStyle || 'solid';
+      document.getElementById('btn-pin-drawing').textContent = d.pinned ? '🔓 Pini Kaldır' : '📌 Pinle';
       document.getElementById('btn-del-drawing').style.opacity = d.pinned ? '0.4' : '1';
     }
 
@@ -960,8 +1143,11 @@
     }
 
     function openEditSelectedDrawingModal() {
-      const d = drawings.find(x => x.id === selectedDrawingId); if (!d || d.pinned) return;
+      const d = drawings.find(x => x.id === selectedDrawingId); if (!d) return;
+      if (d.pinned) { alert('🔒 Sabit pinli öğeyi düzenlemek için önce pini kaldırın.'); return; }
       document.getElementById('edit-draw-color').value = d.color || '#38bdf8';
+      document.getElementById('edit-draw-width').value = String(d.lineWidth || 1.8);
+      document.getElementById('edit-draw-style').value = d.lineStyle || 'solid';
 
       const isFib = d.type === 'fib' || d.type === 'trendfib';
       document.getElementById('edit-fib-fields').classList.toggle('hidden', !isFib);
@@ -986,6 +1172,9 @@
     function saveEditedDrawing() {
       const d = drawings.find(x => x.id === selectedDrawingId); if (!d) return;
       d.color = document.getElementById('edit-draw-color').value;
+      d.lineWidth = parseFloat(document.getElementById('edit-draw-width').value) || 1.8;
+      d.lineStyle = document.getElementById('edit-draw-style').value || 'solid';
+
       if (d.type === 'fib' || d.type === 'trendfib') {
         d.levels = editingFibLevelsBuffer.filter(x => !isNaN(x.lvl));
       }
@@ -997,12 +1186,7 @@
         if (!isNaN(tp)) { d.tpPrice = tp; d.p2.price = tp; }
         if (!isNaN(sl)) d.slPrice = sl;
       }
-      saveDrawingsToStorage(); toggleModal('edit-drawing-modal'); redrawOverlayCanvas();
-    }
-
-    function undoDrawing() {
-      for (let i = drawings.length - 1; i >= 0; i--) { if (drawings[i].symbol === activeSymbol && !drawings[i].pinned) { drawings.splice(i, 1); break; } }
-      saveDrawingsToStorage(); deselectDrawing(); updateCanvasPointerMode(); redrawOverlayCanvas();
+      saveDrawingsToStorage(); selectDrawing(d.id); toggleModal('edit-drawing-modal'); redrawOverlayCanvas();
     }
 
     function clearDrawings() {
@@ -1010,7 +1194,24 @@
       saveDrawingsToStorage(); deselectDrawing(); updateCanvasPointerMode(); redrawOverlayCanvas();
     }
 
-    // ==================== CANVAS ÇİZİM MOTORU ====================
+    function getBarMetricsBetween(t1, t2) {
+      if (!barsData.length || !t1 || !t2) return { bars: 0, vol: 0, durText: '0d' };
+      const minT = Math.min(t1, t2), maxT = Math.max(t1, t2);
+      let count = 0, volSum = 0;
+      for (let i = 0; i < barsData.length; i++) {
+        if (barsData[i].time >= minT && barsData[i].time <= maxT) {
+          count++;
+          volSum += barsData[i].volume || 0;
+        }
+      }
+      return {
+        bars: Math.max(0, count - 1),
+        vol: volSum,
+        durText: formatDurationTurkish(maxT - minT)
+      };
+    }
+
+    // ==================== CANVAS ÇİZİM & ÖLÇÜM MOTORU ====================
     function redrawOverlayCanvas() {
       ctx.clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
 
@@ -1033,10 +1234,19 @@
 
       all.forEach(d => {
         const isSelected = d.id === selectedDrawingId;
-        ctx.strokeStyle = d.color; ctx.fillStyle = d.color; ctx.lineWidth = isSelected ? 2.5 : 1.8; ctx.font = 'bold 11px monospace';
+        const baseWidth = d.lineWidth || 1.8;
+        ctx.strokeStyle = d.color;
+        ctx.fillStyle = d.color;
+        ctx.lineWidth = isSelected ? baseWidth + 1 : baseWidth;
+        ctx.font = 'bold 11px monospace';
+
+        if (d.lineStyle === 'dashed') ctx.setLineDash([7, 5]);
+        else if (d.lineStyle === 'dotted') ctx.setLineDash([2, 4]);
+        else ctx.setLineDash([]);
 
         if (d.type === 'brush') {
           ctx.beginPath(); d.points.forEach((pt, i) => { const xy = timePriceToXY(pt); i === 0 ? ctx.moveTo(xy.x, xy.y) : ctx.lineTo(xy.x, xy.y); }); ctx.stroke();
+          ctx.setLineDash([]);
           return;
         }
 
@@ -1052,6 +1262,83 @@
           ctx.fillStyle = d.color + '22'; ctx.fillRect(p1.x, p1.y, p2.x - p1.x, p2.y - p1.y); ctx.strokeRect(p1.x, p1.y, p2.x - p1.x, p2.y - p1.y);
         } else if (d.type === 'channel') {
           ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.moveTo(p1.x, p1.y + 35); ctx.lineTo(p2.x, p2.y + 35); ctx.stroke();
+        } else if (d.type === 'pricerange') {
+          const xMin = Math.min(p1.x, p2.x), w = Math.max(40, Math.abs(p2.x - p1.x));
+          const yTop = Math.min(p1.y, p2.y), h = Math.abs(p2.y - p1.y);
+          const diff = d.p2.price - d.p1.price;
+          const pct = d.p1.price ? (diff / d.p1.price) * 100 : 0;
+          const isUp = diff >= 0;
+          const themeCol = d.color || (isUp ? '#10b981' : '#ef4444');
+
+          ctx.fillStyle = themeCol + '26';
+          ctx.fillRect(xMin, yTop, w, h);
+          ctx.strokeStyle = themeCol;
+          ctx.strokeRect(xMin, yTop, w, h);
+
+          // Orta dikey ok
+          const midX = xMin + w / 2;
+          ctx.beginPath(); ctx.moveTo(midX, p1.y); ctx.lineTo(midX, p2.y); ctx.stroke();
+
+          const label = `${isUp ? '+' : ''}${fmtVal(diff)} (${isUp ? '+' : ''}${pct.toFixed(2)}%)`;
+          const tw = ctx.measureText(label).width;
+          const boxY = isUp ? yTop - 22 : yTop + h + 4;
+          ctx.fillStyle = themeCol;
+          ctx.fillRect(midX - (tw + 12) / 2, boxY, tw + 12, 18);
+          ctx.fillStyle = '#0b0e14';
+          ctx.fillText(label, midX - tw / 2, boxY + 13);
+        } else if (d.type === 'daterange') {
+          const xLeft = Math.min(p1.x, p2.x), w = Math.abs(p2.x - p1.x);
+          const yTop = Math.min(p1.y, p2.y) - 20, h = Math.max(50, Math.abs(p2.y - p1.y) + 40);
+          const metrics = getBarMetricsBetween(d.p1.time, d.p2.time);
+          const themeCol = d.color || '#f59e0b';
+
+          ctx.fillStyle = themeCol + '22';
+          ctx.fillRect(xLeft, yTop, w, h);
+          ctx.strokeStyle = themeCol;
+          ctx.strokeRect(xLeft, yTop, w, h);
+
+          const midY = yTop + h / 2;
+          ctx.beginPath(); ctx.moveTo(p1.x, midY); ctx.lineTo(p2.x, midY); ctx.stroke();
+
+          const label = `${metrics.bars} çubuk · ${metrics.durText} · Hacim: ${formatCompactVol(metrics.vol)}`;
+          const tw = ctx.measureText(label).width;
+          const midX = xLeft + w / 2;
+          ctx.fillStyle = themeCol;
+          ctx.fillRect(midX - (tw + 12) / 2, yTop + h + 4, tw + 12, 18);
+          ctx.fillStyle = '#0b0e14';
+          ctx.fillText(label, midX - tw / 2, yTop + h + 17);
+        } else if (d.type === 'datetimerange') {
+          const xLeft = Math.min(p1.x, p2.x), w = Math.abs(p2.x - p1.x);
+          const yTop = Math.min(p1.y, p2.y), h = Math.abs(p2.y - p1.y);
+          const diff = d.p2.price - d.p1.price;
+          const pct = d.p1.price ? (diff / d.p1.price) * 100 : 0;
+          const isUp = diff >= 0;
+          const metrics = getBarMetricsBetween(d.p1.time, d.p2.time);
+          const themeCol = d.color || (isUp ? '#38bdf8' : '#f43f5e');
+
+          ctx.fillStyle = themeCol + '26';
+          ctx.fillRect(xLeft, yTop, w, h);
+          ctx.strokeStyle = themeCol;
+          ctx.strokeRect(xLeft, yTop, w, h);
+
+          const midX = xLeft + w / 2, midY = yTop + h / 2;
+          ctx.beginPath();
+          ctx.moveTo(midX, p1.y); ctx.lineTo(midX, p2.y);
+          ctx.moveTo(p1.x, midY); ctx.lineTo(p2.x, midY);
+          ctx.stroke();
+
+          const line1 = `${isUp ? '+' : ''}${fmtVal(diff)} (${isUp ? '+' : ''}${pct.toFixed(2)}%)`;
+          const line2 = `${metrics.bars} bar · ${metrics.durText} · Hac: ${formatCompactVol(metrics.vol)}`;
+          const boxW = Math.max(ctx.measureText(line1).width, ctx.measureText(line2).width) + 14;
+          const boxY = isUp ? yTop - 36 : yTop + h + 4;
+          ctx.fillStyle = '#131722';
+          ctx.fillRect(midX - boxW / 2, boxY, boxW, 32);
+          ctx.strokeStyle = themeCol;
+          ctx.strokeRect(midX - boxW / 2, boxY, boxW, 32);
+          ctx.fillStyle = isUp ? '#34d399' : '#fb7185';
+          ctx.fillText(line1, midX - boxW / 2 + 7, boxY + 13);
+          ctx.fillStyle = '#cbd5e1';
+          ctx.fillText(line2, midX - boxW / 2 + 7, boxY + 26);
         } else if (d.type === 'fib') {
           const levels = d.levels || DEFAULT_FIB_RETRACE_LEVELS;
           const xMin = Math.min(p1.x, p2.x), xMax = Math.max(p1.x, p2.x, xMin + 150);
@@ -1060,7 +1347,7 @@
             const levelPrice = d.p2.price + (d.p1.price - d.p2.price) * item.lvl;
             const y = candleSeries.priceToCoordinate(levelPrice);
             if (y === null) return;
-            ctx.strokeStyle = item.col; ctx.lineWidth = (item.lvl === 0.5 || item.lvl === 0.618) ? 2 : 1.3;
+            ctx.strokeStyle = item.col; ctx.lineWidth = (item.lvl === 0.5 || item.lvl === 0.618) ? baseWidth + 0.5 : baseWidth;
             ctx.beginPath(); ctx.moveTo(xMin, y); ctx.lineTo(xMax, y); ctx.stroke();
             const label = `${item.lvl} (${fmtVal(levelPrice)})`;
             const tw = ctx.measureText(label).width;
@@ -1080,7 +1367,7 @@
             const levelPrice = d.p3.price + trendDelta * item.lvl;
             const y = candleSeries.priceToCoordinate(levelPrice);
             if (y === null) return;
-            ctx.strokeStyle = item.col; ctx.lineWidth = (item.lvl === 0.618 || item.lvl === 1 || item.lvl === 1.618) ? 2 : 1.3;
+            ctx.strokeStyle = item.col; ctx.lineWidth = (item.lvl === 0.618 || item.lvl === 1 || item.lvl === 1.618) ? baseWidth + 0.5 : baseWidth;
             ctx.beginPath(); ctx.moveTo(xStart, y); ctx.lineTo(xEnd, y); ctx.stroke();
             const label = `${item.lvl} (${fmtVal(levelPrice)})`;
             const tw = ctx.measureText(label).width;
@@ -1119,12 +1406,13 @@
           ctx.fillStyle = '#ffffff'; ctx.fillText(slText, xMin + 6, slTop + slH + 13);
         }
 
+        ctx.setLineDash([]);
         if (isSelected || d.pinned || drawStep >= 1) {
           const pts = p3 ? [p1, p2, p3] : [p1, p2];
           pts.forEach(pt => {
-            ctx.beginPath(); ctx.arc(pt.x, pt.y, 5, 0, Math.PI * 2);
+            ctx.beginPath(); ctx.arc(pt.x, pt.y, 5.5, 0, Math.PI * 2);
             ctx.fillStyle = d.pinned ? '#f59e0b' : '#ffffff'; ctx.fill();
-            ctx.strokeStyle = '#0f172a'; ctx.stroke();
+            ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.5; ctx.stroke();
           });
         }
       });
@@ -1593,8 +1881,8 @@
       document.getElementById('status-title-text').textContent = `${symbol} · ${interval} · ${marketType === 'bist' ? 'BIST' : 'BINANCE'}`;
       deselectDrawing(); renderStarredTFBar();
 
-      const tfObj = getAllTimeframes().find(t => t.id === interval) || { id: interval, mins: 15 };
-      const nativeBinance = ['1m', '3m', '5m', '15m', '30m', '1h', '2h', '4h', '1d', '1w'];
+      const tfObj = getAllTimeframes().find(t => t.id === interval) || parseCustomTfString(interval) || { id: interval, mins: 15 };
+      const nativeBinance = ['1m', '3m', '5m', '15m', '30m', '1h', '2h', '4h', '6h', '8h', '12h', '1d', '1w'];
 
       if (marketType === 'bist') {
         if (klineSocket) { klineSocket.onmessage = null; klineSocket.close(); }
